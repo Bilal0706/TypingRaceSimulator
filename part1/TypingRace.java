@@ -167,32 +167,31 @@ public class TypingRace
      */
     private void advanceTypist(Typist theTypist)
     {
-        double rand = Math.random();
+        double random = Math.random();
         if (theTypist.isBurntOut())
         {
             // Recovering from burnout — skip this turn
             theTypist.recoverFromBurnout();
-            return;
         }
 
         // Burnout check — pushing too hard increases burnout risk
         // (probability scales with accuracy squared, capped at ~0.05)
-        else if (rand < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
+        else if (random < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
         {
             theTypist.burnOut(BURNOUT_DURATION);
-            return;
-        }
-
-        // Attempt to type a character
-        else if (rand < theTypist.getAccuracy())
-        {
-            theTypist.typeCharacter();
+            theTypist.setAccuracy(theTypist.getAccuracy() - 0.01);
         }
 
         // Mistype check — the probability should reflect the typist's accuracy
-        else if (rand < theTypist.getAccuracy() * MISTYPE_BASE_CHANCE)
+        else if (random < (1 - theTypist.getAccuracy()) * MISTYPE_BASE_CHANCE)
         {
             theTypist.slideBack(SLIDE_BACK_AMOUNT);
+        }
+
+        // Attempt to type a character
+        else
+        {
+            theTypist.typeCharacter();
         }
     }
 
