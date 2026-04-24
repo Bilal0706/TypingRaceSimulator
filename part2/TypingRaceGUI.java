@@ -6,7 +6,6 @@ import javax.swing.*;
 
 public class TypingRaceGUI{
     public static void main(String[] args){
-        List<Object> configData = raceConfig();
 
     }
     public static List<Object> raceConfig(){
@@ -106,5 +105,6 @@ public class TypingRaceGUI{
         });
         return raceData;
     }
+
 }
 
