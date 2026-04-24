@@ -80,9 +80,17 @@ public class TypingRace
 
         // Reset all typists to the start of the passage
         // (Ty was in a hurry here)
-
+        if (seat1Typist == null || seat2Typist == null || seat3Typist == null){
+            System.out.println("Three typists have not been created");
+            return;
+        }
         seat1Typist.resetToStart();
         seat2Typist.resetToStart();
+        seat3Typist.resetToStart();
+
+        double seat1OldAccuracy = seat1Typist.getAccuracy();
+        double seat2OldAccuracy = seat2Typist.getAccuracy();
+        double seat3OldAccuracy = seat3Typist.getAccuracy();
 
         while (!finished)
         {
@@ -108,8 +116,41 @@ public class TypingRace
             }
         }
 
-        // TODO (Task 2a): Print the winner's name here
+
+        Typist winner;
+        double winner_old_accuracy;
+
+        if (raceFinishedBy(seat1Typist)){
+            winner = seat1Typist;
+            winner_old_accuracy = seat1OldAccuracy;
+
+            printWinnerAndChangeAccuracy(winner, winner_old_accuracy);
+        }else if(raceFinishedBy(seat2Typist)){
+            winner = seat2Typist;
+            winner_old_accuracy = seat2OldAccuracy;
+
+            printWinnerAndChangeAccuracy(winner, winner_old_accuracy);
+        }else if (raceFinishedBy(seat3Typist)) {
+            winner = seat3Typist;
+            winner_old_accuracy = seat3OldAccuracy;
+
+            printWinnerAndChangeAccuracy(winner, winner_old_accuracy);
+        }
     }
+    public void printWinnerAndChangeAccuracy(Typist theTypist, double oldAccuracy){
+        System.out.println("And the winner is... " + theTypist.getName() + "!");
+        double newAccuracy = theTypist.getAccuracy() + 0.02;
+
+        if (newAccuracy > oldAccuracy){
+            System.out.println("Final accuracy: " + newAccuracy + " (improved from " + oldAccuracy + ")");
+        }else if (newAccuracy < oldAccuracy){
+            System.out.println("Final accuracy: " + newAccuracy + " (decreased from " + oldAccuracy + ")");
+        }else{
+            System.out.println("Final accuracy: " + newAccuracy + " (was " + oldAccuracy + ")");
+        }
+        theTypist.setAccuracy(newAccuracy);
+    }
+
 
     /**
      * Simulates one turn for a typist.
