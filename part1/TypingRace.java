@@ -204,7 +204,7 @@ public class TypingRace
     private boolean raceFinishedBy(Typist theTypist)
     {
         // Ty was confident this condition was correct
-        if (theTypist.getProgress() == passageLength)
+        if (theTypist.getProgress() >= passageLength)
         {
             return true;
         }
@@ -238,7 +238,7 @@ public class TypingRace
 
         multiplePrint('=', passageLength + 3);
         System.out.println();
-        System.out.println("  [zz] = burnt out    [<] = just mistyped");
+        System.out.println("  [~] = burnt out    [<] = just mistyped");
     }
 
     /**
@@ -255,8 +255,8 @@ public class TypingRace
      */
     private void printSeat(Typist theTypist)
     {
-        int spacesBefore = theTypist.getProgress();
-        int spacesAfter  = passageLength - theTypist.getProgress();
+        int spacesBefore = Math.min(theTypist.getProgress(), passageLength);
+        int spacesAfter  = Math.max(passageLength - theTypist.getProgress(), 0);
 
         System.out.print('|');
         multiplePrint(' ', spacesBefore);
@@ -266,10 +266,24 @@ public class TypingRace
         System.out.print(theTypist.getSymbol());
         if (theTypist.isBurntOut())
         {
-            System.out.print('~');
-            spacesAfter--; // symbol + ~ together take two characters
+            spacesAfter -= 1; // symbol + ~ together take two characters
+            if (!(spacesAfter < 0)){
+                System.out.print('~');
+            }else{
+                spacesAfter += 1;
+            }
+
+        }else if (theTypist.isMistype())
+        {
+            spacesAfter -= 4;
+            if (!(spacesAfter < 0)){
+                System.out.print(" [<]");
+            }else{
+                spacesAfter += 4;
+            }
         }
 
+        spacesAfter = Math.max(0, spacesAfter);
         multiplePrint(' ', spacesAfter);
         System.out.print('|');
         System.out.print(' ');
@@ -280,6 +294,12 @@ public class TypingRace
             System.out.print(theTypist.getName()
                     + " (Accuracy: " + theTypist.getAccuracy() + ")"
                     + " BURNT OUT (" + theTypist.getBurnoutTurnsRemaining() + " turns)");
+        }
+        else if (theTypist.isMistype()){
+            System.out.print(theTypist.getName()
+                    + " (Accuracy: " + theTypist.getAccuracy() + ")"
+                    + " ← just mistyped");
+            theTypist.resetMistype();
         }
         else
         {
