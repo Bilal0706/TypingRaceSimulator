@@ -1,12 +1,18 @@
 
 import java.awt.*;
+import java.lang.reflect.Array;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import javax.swing.*;
 
 public class TypingRaceGUI{
     public static void main(String[] args){
-
+        Typist[] typists = new Typist[3];
+        for (int i=0; i<3; i++){
+            typists[i] = new Typist('1', "temp", 0.8);
+        }
+        customiseTypist(typists);
     }
     public static List<Object> raceConfig(){
         List<Object> raceData = new ArrayList<>();
@@ -104,6 +110,222 @@ public class TypingRaceGUI{
             frame.dispose();
         });
         return raceData;
+    }
+    public static void customiseTypists(List<Object> configData){
+        int number_of_typists = (int) configData.get(2);
+        Typist[] typists = new Typist[number_of_typists];
+
+        for (int i=0; i<typists.length; i++){
+            typists[i] = new Typist('X',"X",0.8);
+        }
+
+    }
+    public static HashMap<Typist, ArrayList<Object>> customiseTypist(Typist[] typists){
+        HashMap<Typist, ArrayList<Object>> typist_data = new HashMap<>();
+
+        //Typist Select
+        String[] typist_names = getTypistNameArray(typists.length);
+        JComboBox<String> whichTypist = new JComboBox<>(typist_names);
+        JLabel whichTypistLabel = new JLabel("Typist: ");
+
+        JPanel whichTypistContainer = new JPanel(new FlowLayout());
+        whichTypistContainer.add(whichTypistLabel);
+        whichTypistContainer.add(whichTypist);
+
+        //Card Layout
+        CardLayout cards = new CardLayout();
+        JPanel cardContainer = new JPanel(cards);
+
+        HashMap<Typist, JPanel> typistPanelMap = new HashMap<>();
+        for (int i=0; i<typists.length; i++){
+            JPanel temp = getTypistPanel();
+            typistPanelMap.put(typists[i], temp);
+            cardContainer.add(temp, "Typist " + (i+1));
+        }
+
+        //Card and whichTypist into one panel
+        JPanel mainTypistPanel = new JPanel(new BorderLayout());
+        mainTypistPanel.add(whichTypistContainer, BorderLayout.NORTH);
+        mainTypistPanel.add(cardContainer, BorderLayout.CENTER);
+
+        //Additional Info Page
+        JPanel additionalInfoContainer = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JTextArea info = new JTextArea("Attribute info: \n\nTyping Styles: \nTouch Typist - Increases Accuracy by 10%, Burnout chance will also increase " +
+                "\nHunt & Peck - Increases Accuracy by 5%, Burnout chance will slightly increase\nPhone Thumbs - Decreases Accuracy by 5%, Burnout chance will slightly decrease" +
+                "\nVoice to Text - Decreases Accuracy by 10%, Burnout chance will decrease\n\nKeyboard Types: \nMechanical - Doubles Speed, Doubles Mistype chance\nMembrane - 1.5x Speed, 1.5x Mistype chance" +
+                "\nTouchscreen - /1.5 Speed, /1.5 Mistype chance\nStenography - Halves Speed, Halves Mistype chance\n\nAccessories: \n" +
+                "Wrist Support - Reduces Burnout Duration\nEnergy Drink - Increases Accuracy by 15% for the first half, then decreases Accuracy by 15% for the second half" +
+                "\nNoise Cancelling Headphones - Reduces Mistype chance by 10%");
+        info.setEditable(false);
+        additionalInfoContainer.add(info);
+
+        //Main Card Layout
+        CardLayout main_cards = new CardLayout();
+        JPanel mainCardsContainer = new JPanel(main_cards);
+        mainCardsContainer.add(mainTypistPanel, "page1");
+        mainCardsContainer.add(additionalInfoContainer, "page2");
+
+        //Menu
+        JMenuBar menuBar = new JMenuBar();
+        JMenuItem customise_typists = new JMenuItem("Customise Typists");
+        JMenuItem add_info = new JMenuItem("| Additional Info");
+        menuBar.add(customise_typists);
+        menuBar.add(add_info);
+
+        //Submit Button
+        JButton submit = new JButton("SUBMIT");
+
+        //Frame
+        JFrame frame = new JFrame("Typist Customisation");
+        frame.setLayout(new BorderLayout());
+        frame.setSize(500, 500);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.add(menuBar, BorderLayout.NORTH);
+        frame.add(mainCardsContainer, BorderLayout.CENTER);
+        frame.add(submit, BorderLayout.SOUTH);
+        frame.setVisible(true);
+
+        whichTypist.addActionListener(e -> {
+            String typist = (String) whichTypist.getSelectedItem();
+            cards.show(cardContainer, typist);
+        });
+        customise_typists.addActionListener(e -> {
+            main_cards.show(mainCardsContainer, "page1");
+        });
+        add_info.addActionListener(e -> {
+            main_cards.show(mainCardsContainer, "page2");
+        });
+        submit.addActionListener(e-> {
+            for (int i=0; i<typists.length; i++){
+                typist_data.put(typists[i], getTypistArrayList(typistPanelMap.get(typists[i])));
+                String name = (String) typist_data.get(typists[i]).get(0);
+                String symbol = (String) typist_data.get(typists[i]).get(1);
+
+                if (name.equals("") && symbol.equals("")){
+                    JOptionPane.showMessageDialog(null, "Please enter the name and symbol for all Typists");
+                    return;
+                }
+            }
+            frame.dispose();
+        });
+        return typist_data;
+    }
+    public static String[] getTypistNameArray (int number){
+        String[] typist_names = new String[number];
+        for (int i=0; i<typist_names.length; i++){
+            typist_names[i] = "Typist " + (i+1);
+        }
+        return typist_names;
+    }
+    public static JPanel getTypistPanel(){
+        //Name, Symbol and Color
+        JLabel typist_name = new JLabel("Name: ");
+        JTextField name = new JTextField(15);
+        JPanel nameContainer = new JPanel(new FlowLayout());
+        nameContainer.add(typist_name);
+        nameContainer.add(name);
+
+        JLabel typist_symbol = new JLabel("Symbol: ");
+        JTextField symbol = new JTextField(1);
+        JPanel symbolContainer = new JPanel(new FlowLayout());
+        symbolContainer.add(typist_symbol);
+        symbolContainer.add(symbol);
+
+        JLabel typist_color = new JLabel("Color: ");
+        String[] colors = {"Red", "Blue", "Yellow", "Purple", "Pink", "Green"};
+        JComboBox<String> color = new JComboBox<>(colors);
+        JPanel colorContainer = new JPanel(new FlowLayout());
+        colorContainer.add(typist_color);
+        colorContainer.add(color);
+
+        JPanel nsc_container = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        nsc_container.add(nameContainer);
+        nsc_container.add(symbolContainer);
+        nsc_container.add(colorContainer);
+
+        //Keyboard Type
+        String[] keyboard_types = {"Mechanical", "Membrane", "Touchscreen", "Stenography"};
+        JComboBox<String> keyboard_type = new JComboBox<>(keyboard_types);
+        JLabel keyboard_type_label = new JLabel("Keyboard Type: ");
+
+        JPanel keyboardTypeContainer = new JPanel(new FlowLayout());
+        keyboardTypeContainer.add(keyboard_type_label);
+        keyboardTypeContainer.add(keyboard_type);
+
+        //Typing style
+        String[] typing_styles = {"Touch Typist", "Hunt & Peck", "Phone Thumbs", "Voice-To-Text"};
+        JComboBox<String> typing_style = new JComboBox<>(typing_styles);
+        JLabel typing_Style_label = new JLabel("Typing Style: ");
+
+        JPanel typingStyleContainer = new JPanel(new FlowLayout());
+        typingStyleContainer.add(typing_Style_label);
+        typingStyleContainer.add(typing_style);
+
+        //Accessories
+        JPanel accessoriesContainer = new JPanel(new FlowLayout());
+        JPanel optionsContainer = new JPanel(new FlowLayout());
+
+        JLabel accessories_label = new JLabel("Accessories: ");
+        JCheckBox wrist = new JCheckBox("Wrist Support");
+        JCheckBox energy = new JCheckBox("Energy Drink");
+        JCheckBox headphones = new JCheckBox("Noise Cancelling Headphones");
+
+        optionsContainer.add(wrist);
+        optionsContainer.add(energy);
+        optionsContainer.add(headphones);
+        accessoriesContainer.add(accessories_label);
+        accessoriesContainer.add(optionsContainer);
+
+        //Main panel
+        JPanel main = new JPanel(new GridLayout(4,1));
+        main.add(nsc_container);
+        main.add(typingStyleContainer);
+        main.add(keyboardTypeContainer);
+        main.add(accessoriesContainer);
+
+        return main;
+    }
+    //ArrayList Structure: Name, Symbol, Color, TypingStyle, KeyboardType, Accessories(3)
+    public static ArrayList<Object> getTypistArrayList (JPanel panel){
+        ArrayList<Object> list = new ArrayList<>();
+
+        JPanel nsc_container = (JPanel) panel.getComponent(0);
+        JPanel typingStyleContainer = (JPanel) panel.getComponent(1);
+        JPanel keyboardTypeContainer = (JPanel) panel.getComponent(2);
+        JPanel accessoriesContainer = (JPanel) panel.getComponent(3);
+
+        //nsc containers and vars
+        JPanel nameContainer = (JPanel) nsc_container.getComponent(0);
+        JPanel symbolContainer = (JPanel) nsc_container.getComponent(1);
+        JPanel colorContainer = (JPanel) nsc_container.getComponent(2);
+
+        String name = ((JTextField) nameContainer.getComponent(1)).getText();
+        String symbol = ((JTextField) symbolContainer.getComponent(1)).getText();
+        String color = (String) ((JComboBox<String>) colorContainer.getComponent(1)).getSelectedItem();
+
+        //Typing styles
+        String typing_style = (String) ((JComboBox<String>) typingStyleContainer.getComponent(1)).getSelectedItem();
+
+        //Keyboard Type
+        String keyboard_type = (String) ((JComboBox<String>) keyboardTypeContainer.getComponent(1)).getSelectedItem();
+
+        //Accessories
+        JPanel optionsContainer = (JPanel) accessoriesContainer.getComponent(1);
+        boolean wrist_support = ((JCheckBox) optionsContainer.getComponent(0)).isSelected();
+        boolean energy_drink =  ((JCheckBox) optionsContainer.getComponent(1)).isSelected();
+        boolean headphones =((JCheckBox) optionsContainer.getComponent(2)).isSelected();
+
+        //ArrayList
+        list.add(name);
+        list.add(symbol);
+        list.add(color);
+        list.add(typing_style);
+        list.add(keyboard_type);
+        list.add(wrist_support);
+        list.add(energy_drink);
+        list.add(headphones);
+
+        return list;
     }
 
 }
