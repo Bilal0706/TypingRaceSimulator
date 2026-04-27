@@ -27,6 +27,11 @@ public class Typist
     private double typistAccuracy;
     private char typistSymbol;
 
+    private double speed = 0.5;
+    private double mistype_chance = 0.3;
+    private boolean wrist_support;
+    private boolean energy_drink;
+    private String color;
 
 
     // Constructor of class Typist
@@ -58,6 +63,10 @@ public class Typist
     {
         this.burnout = true;
         this.turns = turns;
+
+        if (this.wrist_support){
+            this.turns -= 2;
+        }
     }
     /**
      * Reduces the remaining burnout counter by one turn.
@@ -203,4 +212,37 @@ public class Typist
         this.typistSymbol = newSymbol;
     }
 
+    public double getMistype_chance() {
+        return this.mistype_chance;
+    }
+    public void setMistype_chance(double mistype_chance) {
+        this.mistype_chance = mistype_chance;
+    }
+
+    public double getSpeed() {
+        return this.speed;
+    }
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+    public void setWrist_support(boolean wrist_support){
+        this.wrist_support = wrist_support;
+    }
+    public boolean getWrist_support(){
+        return this.wrist_support;
+    }
+    public void setEnergy_drink(boolean energy_drink){
+        this.energy_drink = energy_drink;
+    }
+    public boolean getEnergy_drink(){
+        return this.energy_drink;
+    }
+    public String getColor(){
+        return this.color;
+    }
+    public void setColor(String color){
+        this.color = color;
+    }
 }
+
+

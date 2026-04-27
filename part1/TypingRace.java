@@ -18,6 +18,7 @@ public class TypingRace
     private Typist seat1Typist;
     private Typist seat2Typist;
     private Typist seat3Typist;
+    private Typist[] typists;
 
     // Accuracy thresholds for mistype and burnout events
     // (Ty tuned these values "by feel". They may need adjustment.)
@@ -65,7 +66,9 @@ public class TypingRace
             System.out.println("Cannot seat typist at seat " + seatNumber + " — there is no such seat.");
         }
     }
-
+    public void addTypist(Typist[] typists){
+        this.typists = typists;
+    }
     /**
      * Starts the typing race.
      * All typists are reset to the beginning, then the simulation runs
@@ -194,7 +197,41 @@ public class TypingRace
             theTypist.typeCharacter();
         }
     }
+    private void advanceTypistGUI(Typist theTypist){
+        double random = Math.random();
 
+        double speed = theTypist.getSpeed();
+        double mistype_chance = theTypist.getMistype_chance();
+        int burnout_duration = BURNOUT_DURATION + 2;
+
+        if (random < speed){
+            if (theTypist.isBurntOut())
+            {
+                // Recovering from burnout — skip this turn
+                theTypist.recoverFromBurnout();
+            }
+
+            // Burnout check — pushing too hard increases burnout risk
+            // (probability scales with accuracy squared, capped at ~0.05)
+            else if (random < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
+            {
+                theTypist.burnOut(burnout_duration);
+                theTypist.setAccuracy(theTypist.getAccuracy() - 0.01);
+            }
+
+            // Mistype check — the probability should reflect the typist's accuracy
+            else if (random < (1 - theTypist.getAccuracy()) * mistype_chance)
+            {
+                theTypist.slideBack(SLIDE_BACK_AMOUNT);
+            }
+
+            // Attempt to type a character
+            else
+            {
+                theTypist.typeCharacter();
+            }
+        }
+    }
     /**
      * Returns true if the given typist has completed the full passage.
      *

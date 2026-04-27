@@ -8,13 +8,9 @@ import javax.swing.*;
 
 public class TypingRaceGUI{
     public static void main(String[] args){
-        Typist[] typists = new Typist[3];
-        for (int i=0; i<3; i++){
-            typists[i] = new Typist('1', "temp", 0.8);
-        }
-        customiseTypist(typists);
+        raceConfig();
     }
-    public static List<Object> raceConfig(){
+    public static void raceConfig(){
         List<Object> raceData = new ArrayList<>();
 
         //Passage Length Question
@@ -103,24 +99,26 @@ public class TypingRaceGUI{
             }
             raceData.add(length.getSelectedIndex());
             raceData.add(customText.getText());
-            raceData.add(typistMenu.getSelectedIndex());
+            raceData.add(typistMenu.getSelectedItem());
             raceData.add(autocorrect.isSelected());
             raceData.add(caffeine.isSelected());
             raceData.add(nightshift.isSelected());
             frame.dispose();
+
+            customiseTypists(raceData);
         });
-        return raceData;
     }
     public static void customiseTypists(List<Object> configData){
         int number_of_typists = (int) configData.get(2);
         Typist[] typists = new Typist[number_of_typists];
 
-        for (int i=0; i<typists.length; i++){
-            typists[i] = new Typist('X',"X",0.8);
+        for (int j=0; j<typists.length; j++){
+            typists[j] = new Typist('X', "X", 0.75);
         }
+        customiseTypist(typists);
 
     }
-    public static HashMap<Typist, ArrayList<Object>> customiseTypist(Typist[] typists){
+    public static void customiseTypist(Typist[] typists){
         HashMap<Typist, ArrayList<Object>> typist_data = new HashMap<>();
 
         //Typist Select
@@ -207,8 +205,67 @@ public class TypingRaceGUI{
                 }
             }
             frame.dispose();
+            applyCustomisation(typist_data, typists);
         });
-        return typist_data;
+
+    }
+    public static void applyCustomisation(HashMap<Typist, ArrayList<Object>> data, Typist[] typists){
+        HashMap<Typist, ArrayList<Object>> typistsData = data;
+        for (int i=0; i<typists.length; i++){
+            ArrayList<Object> list = typistsData.get(typists[i]);
+
+            double baseAccuracy = 0.75;
+
+            String name = (String) list.get(0);
+            char symbol = ((String) list.get(1)).charAt(0);
+            String color = (String) list.get(2);
+            String typingStyle = (String) list.get(3);
+            String keyboardType = (String) list.get(4);
+
+            boolean wrist_support = (boolean) list.get(5);
+            boolean energy_drink = (boolean) list.get(6);
+            boolean headphones = (boolean) list.get(7);
+
+            typists[i] = new Typist(symbol, name, baseAccuracy);
+            if (typingStyle.equals("Touch Typist")){
+                typists[i].setAccuracy(baseAccuracy+0.1);
+            }else if (typingStyle.equals("Hunt & Peck")){
+                typists[i].setAccuracy(baseAccuracy+0.05);
+            }else if (typingStyle.equals("Phone Thumbs")){
+                typists[i].setAccuracy(baseAccuracy-0.05);
+            }else{
+                typists[i].setAccuracy(baseAccuracy-0.1);
+            }
+
+            typists[i].setColor(color);
+
+            double baseSpeed = typists[i].getSpeed();
+            double baseMistype = typists[i].getMistype_chance();
+
+            if (keyboardType.equals("Mechanical")){
+                typists[i].setSpeed(baseSpeed*2);
+                typists[i].setMistype_chance(baseMistype*2);
+            }else if (keyboardType.equals("Membrane")){
+                typists[i].setSpeed(baseSpeed*1.5);
+                typists[i].setMistype_chance(baseMistype*1.5);
+            }else if (keyboardType.equals("Touchscreen")){
+                typists[i].setSpeed(baseSpeed/1.5);
+                typists[i].setMistype_chance(baseMistype/1.5);
+            }else if (keyboardType.equals("Stenography")){
+                typists[i].setSpeed(baseSpeed/2);
+                typists[i].setMistype_chance(baseMistype/2);
+            }
+
+            if (wrist_support){
+                typists[i].setWrist_support(wrist_support);
+            }
+            if (energy_drink){
+                typists[i].setEnergy_drink(energy_drink);
+            }
+            if (headphones){
+                typists[i].setMistype_chance(typists[i].getMistype_chance() - 0.1);
+            }
+        }
     }
     public static String[] getTypistNameArray (int number){
         String[] typist_names = new String[number];
