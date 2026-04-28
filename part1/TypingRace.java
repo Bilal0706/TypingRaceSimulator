@@ -1,3 +1,5 @@
+import javax.swing.*;
+import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 import java.lang.Math;
 
@@ -68,6 +70,11 @@ public class TypingRace
     }
     public void addTypist(Typist[] typists){
         this.typists = typists;
+    }
+    public static void startRaceGUI(){
+        RaceAndTypistData obj = new RaceAndTypistData();
+        TypingRaceGUI.raceConfig(obj);
+
     }
     /**
      * Starts the typing race.
@@ -197,7 +204,7 @@ public class TypingRace
             theTypist.typeCharacter();
         }
     }
-    private void advanceTypistGUI(Typist theTypist){
+    public static void advanceTypistGUI(Typist theTypist){
         double random = Math.random();
 
         double speed = theTypist.getSpeed();
@@ -359,6 +366,9 @@ public class TypingRace
             System.out.print(aChar);
             i = i + 1;
         }
+    }
+    public static void main(String[] args){
+        TypingRace.startRaceGUI();
     }
 }
 

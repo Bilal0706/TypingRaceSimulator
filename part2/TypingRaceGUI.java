@@ -1,17 +1,28 @@
-
+import java.util.concurrent.TimeUnit;
 import java.awt.*;
 import java.lang.reflect.Array;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.*;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
+
+class RaceAndTypistData{
+    public static ArrayList<Object> configData;
+    public static Typist[] typist_array;
+    public boolean finished = false;
+    public JFrame frame;
+    HashMap<Typist, JPanel> map;
+}
 
 public class TypingRaceGUI{
-    public static void main(String[] args){
-        raceConfig();
-    }
-    public static void raceConfig(){
-        List<Object> raceData = new ArrayList<>();
+
+    //Length, custom text, no.typists, autocorrect, caffeine, nightshift
+    public static void raceConfig(RaceAndTypistData obj){
+        ArrayList<Object> raceData = new ArrayList<>();
 
         //Passage Length Question
         String[] passageLengths = {"Short", "Medium", "Long", "Custom"};
@@ -105,20 +116,21 @@ public class TypingRaceGUI{
             raceData.add(nightshift.isSelected());
             frame.dispose();
 
-            customiseTypists(raceData);
+            obj.configData = raceData;
+            customiseTypists(raceData, obj);
         });
     }
-    public static void customiseTypists(List<Object> configData){
+    public static void customiseTypists(List<Object> configData, RaceAndTypistData obj){
         int number_of_typists = (int) configData.get(2);
         Typist[] typists = new Typist[number_of_typists];
 
         for (int j=0; j<typists.length; j++){
             typists[j] = new Typist('X', "X", 0.75);
         }
-        customiseTypist(typists);
+        customiseTypist(typists, obj);
 
     }
-    public static void customiseTypist(Typist[] typists){
+    public static void customiseTypist(Typist[] typists, RaceAndTypistData obj){
         HashMap<Typist, ArrayList<Object>> typist_data = new HashMap<>();
 
         //Typist Select
@@ -205,11 +217,13 @@ public class TypingRaceGUI{
                 }
             }
             frame.dispose();
-            applyCustomisation(typist_data, typists);
+            applyCustomisation(typist_data, typists, obj);
+            printRace(typists, obj.configData, obj);
+            startRaceLoop(obj);
         });
 
     }
-    public static void applyCustomisation(HashMap<Typist, ArrayList<Object>> data, Typist[] typists){
+    public static void applyCustomisation(HashMap<Typist, ArrayList<Object>> data, Typist[] typists, RaceAndTypistData obj){
         HashMap<Typist, ArrayList<Object>> typistsData = data;
         for (int i=0; i<typists.length; i++){
             ArrayList<Object> list = typistsData.get(typists[i]);
@@ -266,6 +280,7 @@ public class TypingRaceGUI{
                 typists[i].setMistype_chance(typists[i].getMistype_chance() - 0.1);
             }
         }
+        obj.typist_array = typists;
     }
     public static String[] getTypistNameArray (int number){
         String[] typist_names = new String[number];
@@ -289,7 +304,7 @@ public class TypingRaceGUI{
         symbolContainer.add(symbol);
 
         JLabel typist_color = new JLabel("Color: ");
-        String[] colors = {"Red", "Blue", "Yellow", "Purple", "Pink", "Green"};
+        String[] colors = {"Red", "Blue", "Yellow", "Orange", "Pink", "Green"};
         JComboBox<String> color = new JComboBox<>(colors);
         JPanel colorContainer = new JPanel(new FlowLayout());
         colorContainer.add(typist_color);
@@ -384,6 +399,121 @@ public class TypingRaceGUI{
 
         return list;
     }
+    public static void printRace(Typist[] typists, ArrayList<Object> configData, RaceAndTypistData obj){
+        HashMap<Typist, JPanel> map = new HashMap<>();
+        for (int i=0; i<typists.length; i++){
+            map.put(typists[i], getTypistRacePanel(typists[i], configData));
+        }
 
+
+        JFrame frame = new JFrame();
+        frame.setLayout(new GridLayout(typists.length, 1));
+        frame.setSize(500, 800);
+        for (JPanel panel: map.values()){
+            frame.add(panel);
+        }
+        frame.revalidate();
+        frame.repaint();
+        frame.setVisible(true);
+        obj.frame = frame;
+        obj.map = map;
+    }
+    public static void updateRace(JFrame raceFrame, HashMap<Typist, JPanel> map, RaceAndTypistData obj){
+        for (Map.Entry<Typist, JPanel> entry: map.entrySet()){
+            Typist typist = entry.getKey();
+            JPanel panel = entry.getValue();
+
+            String typist_color = typist.getColor();
+            Color color = getColorObject(typist_color);
+            int progress = typist.getProgress();
+
+
+            JTextPane text = (JTextPane) panel.getComponent(1);
+
+            if (progress >= text.getText().length()){
+                Typist winner = typist;
+                obj.finished = true;
+                for (Map.Entry<Typist, JPanel> entry2: map.entrySet()){
+                    JPanel panel1 = entry2.getValue();
+                    raceFrame.remove(panel1);
+                }
+                JPanel winner_panel = new JPanel();
+                JTextField winner_text = new JTextField("Winner is " + winner.getName());
+                winner_text.setEditable(false);
+                winner_panel.add(winner_text);
+                raceFrame.add(winner_panel);
+                raceFrame.revalidate();
+                raceFrame.repaint();
+            }else {
+                StyledDocument doc = text.getStyledDocument();
+                SimpleAttributeSet attributeSet = new SimpleAttributeSet();
+                StyleConstants.setBackground(attributeSet, color);
+
+                doc.setCharacterAttributes(0, progress, attributeSet, false);
+
+                SimpleAttributeSet cursorStyle = new SimpleAttributeSet();
+                StyleConstants.setBackground(cursorStyle, Color.LIGHT_GRAY);
+
+                doc.setCharacterAttributes(progress, 1, cursorStyle, false);
+            }
+        }
+    }
+    public static void startRaceLoop(RaceAndTypistData obj){
+        for (Typist typist: obj.typist_array){
+            typist.resetToStart();
+        }
+        new Timer(200, e -> {
+            if (!obj.finished){
+                for (Typist typist: obj.typist_array){
+                    TypingRace.advanceTypistGUI(typist);
+                }
+                updateRace(obj.frame, obj.map, obj);
+            } else {
+                ((Timer) e.getSource()).stop();
+            }
+        }).start();
+    }
+    public static JPanel getTypistRacePanel(Typist typist, ArrayList<Object> configData){
+        String[] texts = {"Fast typing wins races and builds strong keyboard skills over time, helping you become more efficient and confident when working or competing in any typing challenge.",
+        "Practice daily to improve your typing speed, accuracy, and overall confidence when using a keyboard, as consistent effort leads to noticeable progress and smoother performance in both casual and competitive typing scenarios.",
+        "Consistent practice builds speed, accuracy, and confidence while developing long-term mastery of efficient typing skills, allowing you to handle complex tasks, reduce errors, and perform well under pressure in any typing race or real-world situation."};
+
+        JPanel panel = new JPanel(new GridLayout(2, 1));
+        JTextField name = new JTextField(typist.getName());
+        name.setEditable(false);
+
+        JTextPane text = new JTextPane();
+        text.setPreferredSize(new Dimension(400, 100));
+        text.setEditable(false);
+        if ((int) configData.get(0) == 0){
+            text.setText(texts[0]);
+        }else if ((int) configData.get(0) == 1){
+            text.setText(texts[1]);
+        }else if ((int) configData.get(0) == 2){
+            text.setText(texts[2]);
+        }else if ((int) configData.get(0) == 3){
+            text.setText((String) configData.get(1));
+        }
+
+        panel.add(name);
+        panel.add(text);
+        return panel;
+    }
+    public static Color getColorObject(String color){
+        String color1 = color.toUpperCase();
+        if (color1.equals("RED")){
+            return Color.RED;
+        }else if (color1.equals("BLUE")){
+            return Color.BLUE;
+        }else if (color1.equals("YELLOW")){
+            return Color.YELLOW;
+        }else if (color1.equals("ORANGE")){
+            return Color.ORANGE;
+        }else if (color1.equals("PINK")){
+            return Color.PINK;
+        }else{
+            return Color.GREEN;
+        }
+    }
 }
 
