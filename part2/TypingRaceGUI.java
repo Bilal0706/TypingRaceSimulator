@@ -16,6 +16,7 @@ class RaceAndTypistData{
     public boolean finished = false;
     public JFrame frame;
     HashMap<Typist, JPanel> map;
+    public Typist winner;
 }
 
 public class TypingRaceGUI{
@@ -279,6 +280,15 @@ public class TypingRaceGUI{
             if (headphones){
                 typists[i].setMistype_chance(typists[i].getMistype_chance() - 0.1);
             }
+
+            boolean nightshift = (boolean) obj.configData.get(5);
+            if (nightshift){
+                typists[i].setAccuracy(typists[i].getAccuracy() / 1.5);
+            }
+            boolean caffeine = (boolean) obj.configData.get(4);
+            if (caffeine){
+                typists[i].setCaffeineTurns(10);
+            }
         }
         obj.typist_array = typists;
     }
@@ -427,23 +437,12 @@ public class TypingRaceGUI{
             Color color = getColorObject(typist_color);
             int progress = typist.getProgress();
 
-
             JTextPane text = (JTextPane) panel.getComponent(1);
 
             if (progress >= text.getText().length()){
-                Typist winner = typist;
                 obj.finished = true;
-                for (Map.Entry<Typist, JPanel> entry2: map.entrySet()){
-                    JPanel panel1 = entry2.getValue();
-                    raceFrame.remove(panel1);
-                }
-                JPanel winner_panel = new JPanel();
-                JTextField winner_text = new JTextField("Winner is " + winner.getName());
-                winner_text.setEditable(false);
-                winner_panel.add(winner_text);
-                raceFrame.add(winner_panel);
-                raceFrame.revalidate();
-                raceFrame.repaint();
+                obj.winner = typist;
+                return;
             }else {
                 StyledDocument doc = text.getStyledDocument();
                 SimpleAttributeSet attributeSet = new SimpleAttributeSet();
@@ -459,17 +458,20 @@ public class TypingRaceGUI{
         }
     }
     public static void startRaceLoop(RaceAndTypistData obj){
+        obj.finished = false;
         for (Typist typist: obj.typist_array){
             typist.resetToStart();
         }
         new Timer(200, e -> {
             if (!obj.finished){
                 for (Typist typist: obj.typist_array){
-                    TypingRace.advanceTypistGUI(typist);
+                    TypingRace.advanceTypistGUI(typist, (boolean) obj.configData.get(3), (boolean) obj.configData.get(4));
                 }
                 updateRace(obj.frame, obj.map, obj);
             } else {
                 ((Timer) e.getSource()).stop();
+
+                gameOverUpdate(obj.frame, obj);
             }
         }).start();
     }
@@ -514,6 +516,40 @@ public class TypingRaceGUI{
         }else{
             return Color.GREEN;
         }
+    }
+    public static JMenuBar getMenuBar(JFrame frame, RaceAndTypistData obj){
+        JMenuBar menuBar = new JMenuBar();
+        JMenuItem play_again = new JMenuItem("Play Again");
+        menuBar.add(play_again);
+
+        play_again.addActionListener(e -> {
+            frame.dispose();
+            printRace(obj.typist_array, obj.configData, obj);
+            startRaceLoop(obj);
+        });
+        return menuBar;
+    }
+    public static JPanel getWinnerPanel(Typist theTypist){
+        Typist winner = theTypist;
+
+        JPanel winner_panel = new JPanel();
+        JTextField winner_text = new JTextField("Winner is " + winner.getName());
+        winner_text.setEditable(false);
+        winner_panel.add(winner_text);
+
+        return winner_panel;
+    }
+    public static void gameOverUpdate(JFrame frame, RaceAndTypistData obj){
+        frame.getContentPane().removeAll();
+        frame.setLayout(new BorderLayout());
+
+        JMenuBar menuBar = getMenuBar(frame, obj);
+        JPanel winner_panel = getWinnerPanel(obj.winner);
+        frame.setJMenuBar(menuBar);
+        frame.add(winner_panel, BorderLayout.CENTER);
+
+        frame.revalidate();
+        frame.repaint();
     }
 }
 

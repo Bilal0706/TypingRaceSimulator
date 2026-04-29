@@ -32,6 +32,7 @@ public class Typist
     private boolean wrist_support;
     private boolean energy_drink;
     private String color;
+    private int caffeineTurns = 0;
 
 
     // Constructor of class Typist
@@ -242,6 +243,17 @@ public class Typist
     }
     public void setColor(String color){
         this.color = color;
+    }
+    public void setCaffeineTurns(int turns){
+        this.caffeineTurns = turns;
+    }
+    public int getCaffeineTurns(){
+        return caffeineTurns;
+    }
+    public void decrementCaffeine(){
+        if (caffeineTurns > 0) {
+            caffeineTurns--;
+        }
     }
 }
 

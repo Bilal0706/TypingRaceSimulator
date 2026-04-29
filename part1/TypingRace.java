@@ -27,6 +27,7 @@ public class TypingRace
     private static final double MISTYPE_BASE_CHANCE = 0.3;
     private static final int    SLIDE_BACK_AMOUNT   = 2;
     private static final int    BURNOUT_DURATION     = 3;
+    private static int          caffeine_count      = 0;
 
     /**
      * Constructor for objects of class TypingRace.
@@ -204,12 +205,21 @@ public class TypingRace
             theTypist.typeCharacter();
         }
     }
-    public static void advanceTypistGUI(Typist theTypist){
+    public static void advanceTypistGUI(Typist theTypist, boolean autocorrect, boolean caffeine){
         double random = Math.random();
 
         double speed = theTypist.getSpeed();
         double mistype_chance = theTypist.getMistype_chance();
         int burnout_duration = BURNOUT_DURATION + 2;
+
+        int slide_back_amount = SLIDE_BACK_AMOUNT;
+        if (autocorrect){
+            slide_back_amount = slide_back_amount / 2;
+        }
+        if (theTypist.getCaffeineTurns() > 0){
+            speed = speed * 1.5;
+            theTypist.decrementCaffeine();
+        }
 
         if (random < speed){
             if (theTypist.isBurntOut())
@@ -229,7 +239,7 @@ public class TypingRace
             // Mistype check — the probability should reflect the typist's accuracy
             else if (random < (1 - theTypist.getAccuracy()) * mistype_chance)
             {
-                theTypist.slideBack(SLIDE_BACK_AMOUNT);
+                theTypist.slideBack(slide_back_amount);
             }
 
             // Attempt to type a character
