@@ -33,7 +33,10 @@ public class Typist
     private boolean energy_drink;
     private String color;
     private int caffeineTurns = 0;
-
+    private int burnoutCount = 0;
+    private int correctCharacterCount = 0;
+    private int totalCharacterTyped = 0;
+    private boolean finished = false;
 
     // Constructor of class Typist
     /**
@@ -64,7 +67,7 @@ public class Typist
     {
         this.burnout = true;
         this.turns = turns;
-
+        this.burnoutCount += 1;
         if (this.wrist_support){
             this.turns -= 2;
         }
@@ -146,6 +149,11 @@ public class Typist
         this.progress = 0;
         this.burnout = false;
         this.turns = 0;
+        this.caffeineTurns = 0;
+        this.burnoutCount = 0;
+        this.correctCharacterCount = 0;
+        this.totalCharacterTyped = 0;
+        this.finished = false;
     }
 
     /**
@@ -170,6 +178,8 @@ public class Typist
     public void typeCharacter()
     {
         this.progress++;
+        this.correctCharacterCount++;
+        incrementTotalCharacter();
     }
 
     /**
@@ -254,6 +264,24 @@ public class Typist
         if (caffeineTurns > 0) {
             caffeineTurns--;
         }
+    }
+    public int getBurnoutCount(){
+        return this.burnoutCount;
+    }
+    public int getCorrectCharacterCount(){
+        return this.correctCharacterCount;
+    }
+    public int getTotalCharacterTyped(){
+        return this.totalCharacterTyped;
+    }
+    public void incrementTotalCharacter(){
+        this.totalCharacterTyped ++;
+    }
+    public boolean getFinished(){
+        return this.finished;
+    }
+    public void setFinished(boolean finished){
+        this.finished = finished;
     }
 }
 

@@ -13,12 +13,34 @@ import javax.swing.text.StyledDocument;
 class RaceAndTypistData{
     public static ArrayList<Object> configData;
     public static Typist[] typist_array;
+    public Typist winner;
     public boolean finished = false;
     public JFrame frame;
-    HashMap<Typist, JPanel> map;
-    public Typist winner;
-}
 
+    int nextPosition = 1;
+    int finishedCount = 0;
+    HashMap<Typist, Boolean> hasFinished;
+    HashMap<Typist, Integer> positions;
+    HashMap<Typist, JPanel> map;
+    HashMap<Typist, TypistData> typistStats;
+
+}
+class TypistData{
+    public double WPM;
+    public int accuracyPercentage;
+    public int burnoutCount;
+    public double oldAccuracy;
+    public int position;
+
+    public long startTime;
+    public long endTime;
+
+    //Historical Data;
+    public ArrayList<Integer> allPositions = new ArrayList<>();
+    public ArrayList<Double> allWPM = new ArrayList<>();
+    public ArrayList<Integer> allBurnoutCount = new ArrayList<>();
+    public ArrayList<Double> allAccuracy = new ArrayList<>();
+}
 public class TypingRaceGUI{
 
     //Length, custom text, no.typists, autocorrect, caffeine, nightshift
@@ -218,6 +240,7 @@ public class TypingRaceGUI{
                 }
             }
             frame.dispose();
+            obj.typistStats = new HashMap<>();
             applyCustomisation(typist_data, typists, obj);
             printRace(typists, obj.configData, obj);
             startRaceLoop(obj);
@@ -289,6 +312,12 @@ public class TypingRaceGUI{
             if (caffeine){
                 typists[i].setCaffeineTurns(10);
             }
+
+            TypistData stats = new TypistData();
+            double oldAccuracy = typists[i].getAccuracy();
+            stats.oldAccuracy = oldAccuracy;
+            stats.allAccuracy.add(oldAccuracy);
+            obj.typistStats.put(typists[i], stats);
         }
         obj.typist_array = typists;
     }
@@ -429,6 +458,7 @@ public class TypingRaceGUI{
         obj.map = map;
     }
     public static void updateRace(JFrame raceFrame, HashMap<Typist, JPanel> map, RaceAndTypistData obj){
+
         for (Map.Entry<Typist, JPanel> entry: map.entrySet()){
             Typist typist = entry.getKey();
             JPanel panel = entry.getValue();
@@ -440,9 +470,20 @@ public class TypingRaceGUI{
             JTextPane text = (JTextPane) panel.getComponent(1);
 
             if (progress >= text.getText().length()){
-                obj.finished = true;
-                obj.winner = typist;
-                return;
+                if (!obj.hasFinished.get(typist)){
+                    obj.finishedCount++;
+                    obj.hasFinished.put(typist, true);
+                    long endTime = System.currentTimeMillis();
+                    obj.typistStats.get(typist).endTime = endTime;
+
+                    obj.positions.put(typist, obj.nextPosition);
+                    obj.nextPosition++;
+
+                    typist.setFinished(true);
+                }
+                if (obj.winner == null){
+                    obj.winner = typist;
+                }
             }else {
                 StyledDocument doc = text.getStyledDocument();
                 SimpleAttributeSet attributeSet = new SimpleAttributeSet();
@@ -455,13 +496,29 @@ public class TypingRaceGUI{
 
                 doc.setCharacterAttributes(progress, 1, cursorStyle, false);
             }
+
+            if (obj.finishedCount == obj.typist_array.length){
+                obj.finished = true;
+            }
         }
     }
     public static void startRaceLoop(RaceAndTypistData obj){
         obj.finished = false;
+        obj.finishedCount = 0;
+        obj.hasFinished = new HashMap<>();
+        obj.positions = new HashMap<>();
+        long startTime = System.currentTimeMillis();
+
         for (Typist typist: obj.typist_array){
             typist.resetToStart();
+
+            obj.nextPosition = 1;
+            obj.hasFinished.put(typist, false);
+            TypistData stats = obj.typistStats.get(typist);
+            stats.startTime = startTime;
+
         }
+
         new Timer(200, e -> {
             if (!obj.finished){
                 for (Typist typist: obj.typist_array){
@@ -470,7 +527,7 @@ public class TypingRaceGUI{
                 updateRace(obj.frame, obj.map, obj);
             } else {
                 ((Timer) e.getSource()).stop();
-
+                addToTypistStatsAfterRace(obj);
                 gameOverUpdate(obj.frame, obj);
             }
         }).start();
@@ -524,6 +581,7 @@ public class TypingRaceGUI{
 
         play_again.addActionListener(e -> {
             frame.dispose();
+            addToTypistStats(obj);
             printRace(obj.typist_array, obj.configData, obj);
             startRaceLoop(obj);
         });
@@ -545,11 +603,73 @@ public class TypingRaceGUI{
 
         JMenuBar menuBar = getMenuBar(frame, obj);
         JPanel winner_panel = getWinnerPanel(obj.winner);
+
+        //Typists stats after race
+        JTextArea stats = new JTextArea("Stats: \n");
+        stats.setEditable(false);
+        for (Typist typist: obj.typist_array){
+            TypistData statsObject = obj.typistStats.get(typist);
+            double accuracy_change = Math.round((typist.getAccuracy() - statsObject.oldAccuracy) * 100.0) / 100.0;
+            double WPM_rounded = Math.round(statsObject.WPM * 10.0) / 10.0;
+
+            String typist_stats = typist.getName() + ": " + WPM_rounded + " WPM | " + statsObject.accuracyPercentage + "% | " + statsObject.burnoutCount + " | " + accuracy_change + "% change in accuracy\n";
+            stats.append(typist_stats);
+        }
+        winner_panel.add(stats);
+
+
         frame.setJMenuBar(menuBar);
         frame.add(winner_panel, BorderLayout.CENTER);
 
         frame.revalidate();
         frame.repaint();
+    }
+    public static void addToTypistStats(RaceAndTypistData obj){
+        for (Typist typist: obj.typist_array){
+            double oldAccuracy = typist.getAccuracy();
+            obj.typistStats.get(typist).oldAccuracy = oldAccuracy;
+            obj.typistStats.get(typist).allAccuracy.add(oldAccuracy);
+        }
+    }
+    public static void addToTypistStatsAfterRace(RaceAndTypistData obj){
+        for (Typist typist: obj.typist_array){
+            TypistData stats = obj.typistStats.get(typist);
+
+            //Update burnoutCount
+            stats.burnoutCount = typist.getBurnoutCount();
+            stats.allBurnoutCount.add(typist.getBurnoutCount());
+
+            //Update accuracy percentage
+            int correctCharacters = typist.getCorrectCharacterCount();
+            int totalCharactersTyped = typist.getTotalCharacterTyped();
+            int percentage = (int) (((double) correctCharacters / totalCharactersTyped) * 100);
+
+            stats.accuracyPercentage = percentage;
+
+            //Update WPM
+            int passageLength = 0;
+
+            if ((int) obj.configData.get(0) == 0){
+                passageLength = 166;
+            }else if ((int) obj.configData.get(0) == 1){
+                passageLength = 224;
+            }else if ((int) obj.configData.get(0) == 2){
+                passageLength = 250;
+            }else{
+                String passage = (String) obj.configData.get(1);
+                passageLength = passage.length();
+            }
+
+            long duration = stats.endTime - stats.startTime;
+            double minutes = duration / 60000.0;
+            double WPM = (passageLength / 5) / minutes;
+            stats.WPM = WPM;
+            stats.allWPM.add(WPM);
+
+            //Update position;
+            stats.position = obj.positions.get(typist);
+            stats.allPositions.add(obj.positions.get(typist));
+        }
     }
 }
 

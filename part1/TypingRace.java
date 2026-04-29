@@ -206,6 +206,10 @@ public class TypingRace
         }
     }
     public static void advanceTypistGUI(Typist theTypist, boolean autocorrect, boolean caffeine){
+        if (theTypist.getFinished()){
+            return;
+        }
+
         double random = Math.random();
 
         double speed = theTypist.getSpeed();
@@ -240,6 +244,7 @@ public class TypingRace
             else if (random < (1 - theTypist.getAccuracy()) * mistype_chance)
             {
                 theTypist.slideBack(slide_back_amount);
+                theTypist.incrementTotalCharacter();
             }
 
             // Attempt to type a character
