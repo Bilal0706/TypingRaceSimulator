@@ -1,4 +1,4 @@
-
+import java.util.ArrayList;
 
 /**
  * Write a description of class Typist here.
@@ -37,7 +37,8 @@ public class Typist
     private int correctCharacterCount = 0;
     private int totalCharacterTyped = 0;
     private boolean finished = false;
-
+    private int points = 0;
+    private ArrayList<String> titles = new ArrayList<>();
     // Constructor of class Typist
     /**
      * Constructor for objects of class Typist.
@@ -116,6 +117,9 @@ public class Typist
      */
     public String getName()
     {
+        if (!titles.isEmpty()){
+            return this.typistName + "(" + titles.get(0) + ")";
+        }
         return this.typistName;
     }
 
@@ -228,6 +232,7 @@ public class Typist
     }
     public void setMistype_chance(double mistype_chance) {
         this.mistype_chance = mistype_chance;
+
     }
 
     public double getSpeed() {
@@ -282,6 +287,26 @@ public class Typist
     }
     public void setFinished(boolean finished){
         this.finished = finished;
+    }
+    public int getPoints(){
+        return this.points;
+    }
+    public void setPoints(int points){
+        this.points = points;
+    }
+    public void addToArrayList(String title){
+        this.titles.add(title);
+    }
+    public ArrayList<String> getTitles(){
+        return this.titles;
+    }
+    public boolean containsTitle(String title){
+        for (int i=0; i<titles.size(); i++){
+            if (titles.get(i).equals(title)){
+                return true;
+            }
+        }
+        return false;
     }
 }
 

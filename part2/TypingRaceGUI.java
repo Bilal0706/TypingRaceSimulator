@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
@@ -40,6 +41,36 @@ class TypistData{
     public ArrayList<Double> allWPM = new ArrayList<>();
     public ArrayList<Integer> allBurnoutCount = new ArrayList<>();
     public ArrayList<Double> allAccuracy = new ArrayList<>();
+
+    public int getPoints(){
+        int sum = 0;
+        for (int i=0; i<allPositions.size(); i++){
+            if (allPositions.get(i) == 1){
+                sum += 3;
+            }else if (allPositions.get(i) == 2){
+                sum += 2;
+            }else if (allPositions.get(i) == 3){
+                sum += 1;
+            }
+        }
+        return sum;
+    }
+    public boolean hasSpeedDemon(){
+        for (int i=0; i<allPositions.size() - 2; i++){
+            if (allPositions.get(i) == 1 && allPositions.get(i+1) == 1 && allPositions.get(i+2) == 1){
+                return true;
+            }
+        }
+        return false;
+    }
+    public boolean hasIronFingers(){
+        for (int i=0; i<allBurnoutCount.size() - 4; i++){
+            if (allBurnoutCount.get(i) == 0 && allBurnoutCount.get(i+1) == 0 && allBurnoutCount.get(i+2) == 0 && allBurnoutCount.get(i+3) == 0 && allBurnoutCount.get(i+4) == 0){
+                return true;
+            }
+        }
+        return false;
+    }
 }
 public class TypingRaceGUI{
 
@@ -507,16 +538,16 @@ public class TypingRaceGUI{
         obj.finishedCount = 0;
         obj.hasFinished = new HashMap<>();
         obj.positions = new HashMap<>();
+        obj.nextPosition = 1;
+        obj.winner = null;
         long startTime = System.currentTimeMillis();
 
         for (Typist typist: obj.typist_array){
             typist.resetToStart();
 
-            obj.nextPosition = 1;
             obj.hasFinished.put(typist, false);
             TypistData stats = obj.typistStats.get(typist);
             stats.startTime = startTime;
-
         }
 
         new Timer(200, e -> {
@@ -601,28 +632,176 @@ public class TypingRaceGUI{
         frame.getContentPane().removeAll();
         frame.setLayout(new BorderLayout());
 
+        //Menu
         JMenuBar menuBar = getMenuBar(frame, obj);
+        JMenuItem statistics = new JMenuItem("| Statistics");
+        JMenuItem comparisonView = new JMenuItem("| Comparison View");
+        JMenuItem leaderboards = new JMenuItem("| Leaderboards");
+        menuBar.add(statistics);
+        menuBar.add(comparisonView);
+        menuBar.add(leaderboards);
+
+        //Winner Panel
         JPanel winner_panel = getWinnerPanel(obj.winner);
 
-        //Typists stats after race
-        JTextArea stats = new JTextArea("Stats: \n");
-        stats.setEditable(false);
+        //Statistics card - Typists stats after race
+        String[] columns = {"Name", "WPM", "Accuracy %", "Burnout", "Change %"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+
         for (Typist typist: obj.typist_array){
             TypistData statsObject = obj.typistStats.get(typist);
             double accuracy_change = Math.round((typist.getAccuracy() - statsObject.oldAccuracy) * 100.0) / 100.0;
             double WPM_rounded = Math.round(statsObject.WPM * 10.0) / 10.0;
 
-            String typist_stats = typist.getName() + ": " + WPM_rounded + " WPM | " + statsObject.accuracyPercentage + "% | " + statsObject.burnoutCount + " | " + accuracy_change + "% change in accuracy\n";
-            stats.append(typist_stats);
+            model.addRow(new Object[]{
+                    typist.getName(),
+                    WPM_rounded,
+                    statsObject.accuracyPercentage,
+                    statsObject.burnoutCount,
+                    accuracy_change
+            });
         }
-        winner_panel.add(stats);
+        JTable table = new JTable(model);
+        table.setEnabled(false);
+        JScrollPane scrollPane = new JScrollPane(table);
+        winner_panel.add(scrollPane);
+
+        //Comparison View
+        String[] metrics = {"Positions", "WPM", "Accuracy", "Burnouts"};
+        JComboBox<String> metric_menu = new JComboBox<>(metrics);
+        JLabel metric_label = new JLabel("Metric: ");
+
+        JPanel metric_container = new JPanel(new FlowLayout());
+        metric_container.add(metric_label);
+        metric_container.add(metric_menu);
+
+        JPanel typist_checkbox = new JPanel(new FlowLayout());
+        HashMap<Typist, JCheckBox> checkBoxHashMap = new HashMap<>();
+        for (Typist typist: obj.typist_array){
+            JCheckBox temp = new JCheckBox(typist.getName());
+            checkBoxHashMap.put(typist, temp);
+            typist_checkbox.add(temp);
+        }
+
+        JButton submit = new JButton("Submit");
+
+        JPanel mainComparisonPanel = new JPanel(new GridLayout(4, 1));
+        mainComparisonPanel.add(metric_container);
+        mainComparisonPanel.add(typist_checkbox);
+        mainComparisonPanel.add(submit);
 
 
-        frame.setJMenuBar(menuBar);
-        frame.add(winner_panel, BorderLayout.CENTER);
+        // Leaderboard
+        JTextArea leaderboard_text = new JTextArea("\nLeaderboards: \n\n");
+        for (Typist typist: obj.typist_array){
+            int points = obj.typistStats.get(typist).getPoints();
+            typist.setPoints(points);
+            boolean speedDemon = obj.typistStats.get(typist).hasSpeedDemon();
+            boolean ironFingers = obj.typistStats.get(typist).hasIronFingers();
+            if (speedDemon){
+                typist.addToArrayList("Speed Demon");
+            }
+            if (ironFingers){
+                typist.addToArrayList("Iron Fingers");
+            }
+        }
+        for (int i=0; i<obj.typist_array.length - 1; i++){
+            for (int j=0; j<obj.typist_array.length - 1 - i; j++){
+                if (obj.typist_array[j].getPoints() < obj.typist_array[j+1].getPoints()){
+                    Typist temp = obj.typist_array[j];
+                    obj.typist_array[j] = obj.typist_array[j+1];
+                    obj.typist_array[j+1] = temp;
+                }
+            }
+        }
+
+        for (int k=0; k<obj.typist_array.length; k++){
+            String ranking = "";
+            ranking = (k+1) + ". " + obj.typist_array[k].getName() + " - " + obj.typist_array[k].getPoints() + " points\n";
+            leaderboard_text.append(ranking);
+        }
+
+        JTextArea titles = new JTextArea("Titles and Awards: \n\n");
+        String speedDemonString = "Speed Demon  -  This title is awarded to those who win 3 times in a row\n ------ Held By ";
+        String ironFingerString = "Iron Fingers -  This title is awarded to who have not burned out in 5 consecutive games\n ------ Held By ";
+        boolean speedDemonExists = false;
+        boolean ironFingersExists = false;
+        for (Typist typist: obj.typist_array){
+            if (typist.containsTitle("Speed Demon")){
+                speedDemonExists = true;
+                String whoHasTitle = typist.getName() + "------ ";
+                speedDemonString = speedDemonString + whoHasTitle;
+            }
+            if (typist.containsTitle("Iron Fingers")){
+                ironFingersExists = true;
+                String whoHasTitle = typist.getName() + "------ ";
+                ironFingerString = ironFingerString + whoHasTitle;
+            }
+        }
+        if (!speedDemonExists){
+            speedDemonString = speedDemonString + "No-one.";
+        }
+        if (!ironFingersExists){
+            ironFingerString = ironFingerString + "No-one.";
+        }
+        speedDemonString = speedDemonString + "\n";
+        ironFingerString = ironFingerString + "\n";
+        titles.append(speedDemonString);
+        titles.append(ironFingerString);
+
+        JPanel mainLeaderboardPanel = new JPanel(new GridLayout(2, 1));
+        mainLeaderboardPanel.add(leaderboard_text);
+        mainLeaderboardPanel.add(titles);
+
+
+        //Card Layout
+        CardLayout main_cards = new CardLayout();
+        JPanel main_cardContainer = new JPanel(main_cards);
+        main_cardContainer.add(winner_panel, "winner_display");
+        main_cardContainer.add(mainComparisonPanel, "comparison_view");
+        main_cardContainer.add(mainLeaderboardPanel, "leaderboards");
+
+        frame.add(menuBar, BorderLayout.NORTH);
+        frame.add(main_cardContainer, BorderLayout.CENTER);
 
         frame.revalidate();
         frame.repaint();
+
+        //Action listeners
+        statistics.addActionListener(e -> {
+            main_cards.show(main_cardContainer, "winner_display");
+        });
+        comparisonView.addActionListener(e -> {
+            main_cards.show(main_cardContainer, "comparison_view");
+        });
+        leaderboards.addActionListener(e -> {
+            main_cards.show(main_cardContainer, "leaderboards");
+        });
+        submit.addActionListener(e -> {
+            boolean submitted = false;
+            for (Map.Entry<Typist, JCheckBox> entry: checkBoxHashMap.entrySet()){
+                Typist typist = entry.getKey();
+                JCheckBox checkBox = entry.getValue();
+                if (checkBox.isSelected()){
+                    submitted = true;
+                }
+            }
+            if (submitted) {
+                JScrollPane newScrollPane = generateTable((String) metric_menu.getSelectedItem(), checkBoxHashMap, obj);
+                mainComparisonPanel.removeAll();
+
+                mainComparisonPanel.add(metric_container);
+                mainComparisonPanel.add(typist_checkbox);
+                mainComparisonPanel.add(submit);
+                mainComparisonPanel.add(newScrollPane);
+
+                mainComparisonPanel.revalidate();
+                mainComparisonPanel.repaint();;
+            }else{
+                JOptionPane.showMessageDialog(null, "Please select a Typists/s");
+                return;
+            }
+        });
     }
     public static void addToTypistStats(RaceAndTypistData obj){
         for (Typist typist: obj.typist_array){
@@ -670,6 +849,47 @@ public class TypingRaceGUI{
             stats.position = obj.positions.get(typist);
             stats.allPositions.add(obj.positions.get(typist));
         }
+    }
+    public static JScrollPane generateTable(String metric, HashMap<Typist, JCheckBox> checkBoxHashMap, RaceAndTypistData obj){
+        String[] columns = {"Name", metric};
+        DefaultTableModel model = new DefaultTableModel(columns, 0);
+        for (Typist typist: obj.typist_array){
+            if (checkBoxHashMap.get(typist).isSelected()){
+                model.addRow(new Object[]{
+                        typist.getName(),
+                        getStringFromMetric(metric, typist, obj)
+                });
+            }
+        }
+
+        JTable table = new JTable(model);
+        table.setEnabled(false);
+        JScrollPane scrollPane = new JScrollPane(table);
+        return scrollPane;
+    }
+    public static String getStringFromMetric(String metric, Typist typist, RaceAndTypistData obj){
+        TypistData data = obj.typistStats.get(typist);
+        String result ="";
+        if (metric.equals("Positions")){
+            for (int i=0; i<data.allPositions.size(); i++){
+                result = result + data.allPositions.get(i) + " | ";
+            }
+        }else if (metric.equals("WPM")){
+            for (int j=0; j<data.allWPM.size(); j++){
+                double WPM_rounded = Math.round(data.allWPM.get(j) * 10.0) / 10.0;
+                result = result + WPM_rounded + " | ";
+            }
+        }else if (metric.equals("Accuracy")){
+            for (int k=0; k<data.allAccuracy.size(); k++){
+                double accuracy_rounded = Math.round(data.allAccuracy.get(k) * 100.0) / 100.0;
+                result = result + accuracy_rounded + " | ";
+            }
+        }else{
+            for (int l=0; l<data.allBurnoutCount.size(); l++){
+                result = result + data.allBurnoutCount.get(l) + " | ";
+            }
+        }
+        return result;
     }
 }
 
