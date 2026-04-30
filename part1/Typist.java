@@ -1,4 +1,4 @@
-
+import java.util.ArrayList;
 
 /**
  * Write a description of class Typist here.
@@ -27,8 +27,18 @@ public class Typist
     private double typistAccuracy;
     private char typistSymbol;
 
-
-
+    private double speed = 0.5;
+    private double mistype_chance = 0.3;
+    private boolean wrist_support;
+    private boolean energy_drink;
+    private String color;
+    private int caffeineTurns = 0;
+    private int burnoutCount = 0;
+    private int correctCharacterCount = 0;
+    private int totalCharacterTyped = 0;
+    private boolean finished = false;
+    private int points = 0;
+    private ArrayList<String> titles = new ArrayList<>();
     // Constructor of class Typist
     /**
      * Constructor for objects of class Typist.
@@ -58,6 +68,10 @@ public class Typist
     {
         this.burnout = true;
         this.turns = turns;
+        this.burnoutCount += 1;
+        if (this.wrist_support){
+            this.turns -= 2;
+        }
     }
     /**
      * Reduces the remaining burnout counter by one turn.
@@ -103,6 +117,9 @@ public class Typist
      */
     public String getName()
     {
+        if (!titles.isEmpty()){
+            return this.typistName + "(" + titles.get(0) + ")";
+        }
         return this.typistName;
     }
 
@@ -136,6 +153,11 @@ public class Typist
         this.progress = 0;
         this.burnout = false;
         this.turns = 0;
+        this.caffeineTurns = 0;
+        this.burnoutCount = 0;
+        this.correctCharacterCount = 0;
+        this.totalCharacterTyped = 0;
+        this.finished = false;
     }
 
     /**
@@ -160,6 +182,8 @@ public class Typist
     public void typeCharacter()
     {
         this.progress++;
+        this.correctCharacterCount++;
+        incrementTotalCharacter();
     }
 
     /**
@@ -203,4 +227,87 @@ public class Typist
         this.typistSymbol = newSymbol;
     }
 
+    public double getMistype_chance() {
+        return this.mistype_chance;
+    }
+    public void setMistype_chance(double mistype_chance) {
+        this.mistype_chance = mistype_chance;
+
+    }
+
+    public double getSpeed() {
+        return this.speed;
+    }
+    public void setSpeed(double speed) {
+        this.speed = speed;
+    }
+    public void setWrist_support(boolean wrist_support){
+        this.wrist_support = wrist_support;
+    }
+    public boolean getWrist_support(){
+        return this.wrist_support;
+    }
+    public void setEnergy_drink(boolean energy_drink){
+        this.energy_drink = energy_drink;
+    }
+    public boolean getEnergy_drink(){
+        return this.energy_drink;
+    }
+    public String getColor(){
+        return this.color;
+    }
+    public void setColor(String color){
+        this.color = color;
+    }
+    public void setCaffeineTurns(int turns){
+        this.caffeineTurns = turns;
+    }
+    public int getCaffeineTurns(){
+        return caffeineTurns;
+    }
+    public void decrementCaffeine(){
+        if (caffeineTurns > 0) {
+            caffeineTurns--;
+        }
+    }
+    public int getBurnoutCount(){
+        return this.burnoutCount;
+    }
+    public int getCorrectCharacterCount(){
+        return this.correctCharacterCount;
+    }
+    public int getTotalCharacterTyped(){
+        return this.totalCharacterTyped;
+    }
+    public void incrementTotalCharacter(){
+        this.totalCharacterTyped ++;
+    }
+    public boolean getFinished(){
+        return this.finished;
+    }
+    public void setFinished(boolean finished){
+        this.finished = finished;
+    }
+    public int getPoints(){
+        return this.points;
+    }
+    public void setPoints(int points){
+        this.points = points;
+    }
+    public void addToArrayList(String title){
+        this.titles.add(title);
+    }
+    public ArrayList<String> getTitles(){
+        return this.titles;
+    }
+    public boolean containsTitle(String title){
+        for (int i=0; i<titles.size(); i++){
+            if (titles.get(i).equals(title)){
+                return true;
+            }
+        }
+        return false;
+    }
 }
+
+

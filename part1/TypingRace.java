@@ -1,3 +1,5 @@
+import javax.swing.*;
+import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 import java.lang.Math;
 
@@ -18,12 +20,14 @@ public class TypingRace
     private Typist seat1Typist;
     private Typist seat2Typist;
     private Typist seat3Typist;
+    private Typist[] typists;
 
     // Accuracy thresholds for mistype and burnout events
     // (Ty tuned these values "by feel". They may need adjustment.)
     private static final double MISTYPE_BASE_CHANCE = 0.3;
     private static final int    SLIDE_BACK_AMOUNT   = 2;
     private static final int    BURNOUT_DURATION     = 3;
+    private static int          caffeine_count      = 0;
 
     /**
      * Constructor for objects of class TypingRace.
@@ -65,7 +69,14 @@ public class TypingRace
             System.out.println("Cannot seat typist at seat " + seatNumber + " — there is no such seat.");
         }
     }
+    public void addTypist(Typist[] typists){
+        this.typists = typists;
+    }
+    public static void startRaceGUI(){
+        RaceAndTypistData obj = new RaceAndTypistData();
+        TypingRaceGUI.raceConfig(obj);
 
+    }
     /**
      * Starts the typing race.
      * All typists are reset to the beginning, then the simulation runs
@@ -194,7 +205,55 @@ public class TypingRace
             theTypist.typeCharacter();
         }
     }
+    public static void advanceTypistGUI(Typist theTypist, boolean autocorrect, boolean caffeine){
+        if (theTypist.getFinished()){
+            return;
+        }
 
+        double random = Math.random();
+
+        double speed = theTypist.getSpeed();
+        double mistype_chance = theTypist.getMistype_chance();
+        int burnout_duration = BURNOUT_DURATION + 2;
+
+        int slide_back_amount = SLIDE_BACK_AMOUNT;
+        if (autocorrect){
+            slide_back_amount = slide_back_amount / 2;
+        }
+        if (theTypist.getCaffeineTurns() > 0){
+            speed = speed * 1.5;
+            theTypist.decrementCaffeine();
+        }
+
+        if (random < speed){
+            if (theTypist.isBurntOut())
+            {
+                // Recovering from burnout — skip this turn
+                theTypist.recoverFromBurnout();
+            }
+
+            // Burnout check — pushing too hard increases burnout risk
+            // (probability scales with accuracy squared, capped at ~0.05)
+            else if (random < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
+            {
+                theTypist.burnOut(burnout_duration);
+                theTypist.setAccuracy(theTypist.getAccuracy() - 0.01);
+            }
+
+            // Mistype check — the probability should reflect the typist's accuracy
+            else if (random < (1 - theTypist.getAccuracy()) * mistype_chance)
+            {
+                theTypist.slideBack(slide_back_amount);
+                theTypist.incrementTotalCharacter();
+            }
+
+            // Attempt to type a character
+            else
+            {
+                theTypist.typeCharacter();
+            }
+        }
+    }
     /**
      * Returns true if the given typist has completed the full passage.
      *
@@ -322,6 +381,9 @@ public class TypingRace
             System.out.print(aChar);
             i = i + 1;
         }
+    }
+    public static void main(String[] args){
+        TypingRace.startRaceGUI();
     }
 }
 
